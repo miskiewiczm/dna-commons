@@ -29,8 +29,12 @@ def example_basic_validation():
     print(f"  Valid: {metrics.is_valid}")
     print(f"  GC Content: {metrics.gc_content:.2%}")
     print(f"  Melting Temperature: {metrics.melting_temperature:.1f}°C")
-    print(f"  Homopolymer Length: {metrics.longest_homopolymer}")
-    print(f"  Has Secondary Structure: {metrics.has_secondary_structure}")
+    print(f"  Has Homopolymers: {metrics.has_homopolymers}")
+    if metrics.longest_homopolymer:
+        base, length = metrics.longest_homopolymer
+        print(f"  Longest Homopolymer: {base} × {length}")
+    print(f"  Hairpin Tm: {metrics.hairpin_tm:.1f}°C")
+    print(f"  Homodimer Tm: {metrics.homodimer_tm:.1f}°C")
 
 
 def example_custom_rules():
@@ -41,12 +45,13 @@ def example_custom_rules():
 
     # Define custom validation rules
     custom_rules = ValidationRules(
-        min_gc=0.45,           # Minimum 45% GC content
-        max_gc=0.65,           # Maximum 65% GC content
-        min_tm=55.0,           # Minimum Tm of 55°C
-        max_tm=75.0,           # Maximum Tm of 75°C
-        max_homopolymer_length=4,  # No more than 4 consecutive identical bases
-        check_secondary_structure=True
+        min_gc=0.45,                    # Minimum 45% GC content
+        max_gc=0.65,                    # Maximum 65% GC content
+        min_tm=55.0,                    # Minimum Tm of 55°C
+        max_tm=75.0,                    # Maximum Tm of 75°C
+        max_homopolymer_length=4,       # No more than 4 consecutive identical bases
+        hairpin_structures=True,        # Check for hairpin structures
+        homodimer_structures=True       # Check for homodimer structures
     )
 
     # Create validator with custom rules
@@ -54,10 +59,13 @@ def example_custom_rules():
 
     # Test sequences
     sequences = [
-        ("Good sequence", "ATGCGCGCATGCATGC"),      # Should pass
-        ("Too high GC", "GCGCGCGCGCGCGCGC"),        # High GC content
-        ("Homopolymer", "ATGCAAAAATGCATGC"),        # Has AAAAA homopolymer
-        ("Low GC", "ATATATATATATATAT"),             # Low GC content
+        ("Good sequence", "CAGGTATCGTATGCAGCTCT"),      # Should pass
+        ("Test primer 1", "ACGAAGCAAAGCAAAAGTTC"),
+        ("Test primer 2", "TGTCAGCTAGCATGCTCTAT"),
+        ("Test primer 3", "GGGGCGTATGGGCAAGCTTT"),
+        ("Too high GC", "GCGCGCGCGCGCGCGC"),            # High GC content
+        ("Homopolymer", "ATGCAAAAATGCATGC"),            # Has AAAAA homopolymer
+        ("Low GC", "ATATATATATATATAT"),                 # Low GC content
     ]
 
     for name, seq in sequences:
@@ -65,9 +73,6 @@ def example_custom_rules():
         metrics = validator.validate_sequence(seq)
         print(f"  Valid: {metrics.is_valid}")
         print(f"  GC: {metrics.gc_content:.2%}, Tm: {metrics.melting_temperature:.1f}°C")
-
-        if not metrics.is_valid:
-            print(f"  Failure reason: {metrics.failure_reason}")
 
 
 def example_window_validation():
@@ -79,7 +84,7 @@ def example_window_validation():
     validator = DNAValidator()
 
     # Long sequence to validate in windows
-    sequence = "ATGCGATCGTAGCTAGCGATCGGCGCGCGCGCGCGCATGCATGC"
+    sequence = "TGTGCTATACCATGTTCGCTACGGATAAGTACCTTGGCATGGCTTTATTGATGCGATCGTAGCTAGCGATCGGCGCGCGCGCGCGCATGCATGC"
     window_size = 20
 
     print(f"\nSequence: {sequence}")
