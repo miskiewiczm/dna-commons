@@ -2,7 +2,7 @@ include README.md
 include LICENSE
 include requirements.txt
 include pyproject.toml
-recursive-include dna_commons *.py
+recursive-include dna_commons *.py *.json
 recursive-include examples *.py
 recursive-exclude * __pycache__
 recursive-exclude * *.py[co]

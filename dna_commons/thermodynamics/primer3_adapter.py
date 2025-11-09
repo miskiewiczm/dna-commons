@@ -27,12 +27,18 @@ except Exception as e:
 
 @dataclass
 class ThermodynamicParams:
-    """Container for thermodynamic calculation parameters."""
-    mv_conc: float = 50.0      # Monovalent ion concentration [mM]
-    dv_conc: float = 4.0       # Divalent ion concentration [mM]
-    dntp_conc: float = 0.5     # dNTP concentration [mM]
-    dna_conc: float = 50.0     # DNA concentration [nM]
-    temp_c: float = 37.0       # Temperature [°C]
+    """
+    Container for thermodynamic calculation parameters.
+
+    Parameters are loaded from JSON config files:
+    1. Library defaults: dna_commons/thermodynamics/default_params.json
+    2. User overrides: ~/.dna_commons/thermodynamic_params.json (optional)
+    """
+    mv_conc: float      # Monovalent ion concentration [mM]
+    dv_conc: float      # Divalent ion concentration [mM]
+    dntp_conc: float    # dNTP concentration [mM]
+    dna_conc: float     # DNA concentration [nM]
+    temp_c: float       # Temperature [°C]
 
     def to_primer3_dict(self) -> Dict[str, float]:
         """Convert to primer3 parameter dictionary."""
@@ -43,6 +49,63 @@ class ThermodynamicParams:
             'dna_conc': self.dna_conc
             # Note: temp_c is not used in calc_tm
         }
+
+    @classmethod
+    def from_dict(cls, config: Dict[str, float]) -> 'ThermodynamicParams':
+        """
+        Create ThermodynamicParams from dictionary.
+
+        Args:
+            config: Dictionary with parameter values
+
+        Returns:
+            ThermodynamicParams instance
+        """
+        # Filter to only valid fields
+        valid_fields = cls.__dataclass_fields__.keys()
+        filtered_config = {k: v for k, v in config.items() if k in valid_fields}
+        return cls(**filtered_config)
+
+    @classmethod
+    def load_default(cls) -> 'ThermodynamicParams':
+        """
+        Load parameters from config files.
+
+        Order of precedence:
+        1. User config: ~/.dna_commons/thermodynamic_params.json (if exists)
+        2. Library defaults: dna_commons/thermodynamics/default_params.json
+
+        User config values override library defaults.
+
+        Returns:
+            ThermodynamicParams loaded from config files
+        """
+        import json
+        from pathlib import Path
+
+        # Load library defaults (always exists, shipped with package)
+        library_config_path = Path(__file__).parent / 'default_params.json'
+
+        try:
+            with open(library_config_path) as f:
+                params = json.load(f)
+        except Exception as e:
+            logger.error(f"Failed to load library config from {library_config_path}: {e}")
+            raise RuntimeError("Cannot load library default parameters") from e
+
+        # Try to load user overrides (optional)
+        user_config_path = Path.home() / '.dna_commons' / 'thermodynamic_params.json'
+
+        if user_config_path.exists():
+            try:
+                with open(user_config_path) as f:
+                    user_params = json.load(f)
+                params.update(user_params)  # User values override defaults
+                logger.info(f"Loaded user thermodynamic parameters from {user_config_path}")
+            except Exception as e:
+                logger.warning(f"Failed to load user config from {user_config_path}: {e}, using library defaults")
+
+        return cls.from_dict(params)
 
 
 class Primer3Adapter:
@@ -59,11 +122,12 @@ class Primer3Adapter:
         Initialize the Primer3 adapter.
 
         Args:
-            params: Thermodynamic parameters for calculations
+            params: Thermodynamic parameters for calculations. If not provided,
+                   loads from config files (library defaults + user overrides).
             config: Optional configuration object (for backward compatibility)
         """
         self.available = PRIMER3_AVAILABLE
-        self.params = params or ThermodynamicParams()
+        self.params = params or ThermodynamicParams.load_default()
         self.config = config  # For backward compatibility
         self._tm_cache: Dict[str, float] = {}
 

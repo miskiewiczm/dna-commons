@@ -17,6 +17,9 @@ setup(
     long_description_content_type="text/markdown",
     url="https://github.com/miskiewiczm/dna-commons",
     packages=find_packages(exclude=["tests", "tests.*", "examples"]),
+    package_data={
+        'dna_commons.thermodynamics': ['*.json'],
+    },
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Science/Research",

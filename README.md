@@ -108,6 +108,45 @@ print(f"Complexity: {stats['complexity']:.2f}")
 - Python 3.8+
 - primer3-py >= 2.0.0 (optional, with graceful fallback)
 
+## Configuration
+
+### Thermodynamic Parameters
+
+By default, DNA Commons uses standard thermodynamic parameters from `dna_commons/thermodynamics/default_params.json`. You can override these parameters by creating a user configuration file:
+
+**User config**: `~/.dna_commons/thermodynamic_params.json`
+
+Example user configuration:
+
+```json
+{
+  "mv_conc": 75.0,
+  "dv_conc": 3.0,
+  "dntp_conc": 0.4
+}
+```
+
+Only specified parameters will be overridden; others will use library defaults.
+
+**Programmatic configuration**:
+
+```python
+from dna_commons.thermodynamics import ThermodynamicParams, Primer3Adapter
+
+# Option 1: Use defaults (library + user overrides)
+adapter = Primer3Adapter()
+
+# Option 2: Custom parameters
+params = ThermodynamicParams(mv_conc=100.0, dv_conc=2.0, dntp_conc=0.3,
+                            dna_conc=75.0, temp_c=25.0)
+adapter = Primer3Adapter(params=params)
+
+# Option 3: Load from dictionary
+config = {"mv_conc": 100.0, "dv_conc": 2.0}
+params = ThermodynamicParams.from_dict(config)
+adapter = Primer3Adapter(params=params)
+```
+
 ## Documentation
 
 For detailed documentation, see the docstrings in each module:

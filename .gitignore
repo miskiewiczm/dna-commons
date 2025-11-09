@@ -61,6 +61,7 @@ Thumbs.db
 *.fasta
 *.json
 !default_profiles.json
+!default_params.json
 sequence.txt
 output/
 temp/
