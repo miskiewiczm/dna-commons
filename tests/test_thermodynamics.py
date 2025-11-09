@@ -8,8 +8,8 @@ class TestThermodynamicParams(unittest.TestCase):
     """Tests for ThermodynamicParams class."""
 
     def test_default_parameters(self):
-        """Test default parameter values."""
-        params = ThermodynamicParams()
+        """Test default parameter values loaded from config."""
+        params = ThermodynamicParams.load_default()
         self.assertEqual(params.mv_conc, 50.0)
         self.assertEqual(params.dv_conc, 4.0)
         self.assertEqual(params.dntp_conc, 0.5)
@@ -33,7 +33,8 @@ class TestThermodynamicParams(unittest.TestCase):
 
     def test_to_primer3_dict(self):
         """Test conversion to primer3 dictionary."""
-        params = ThermodynamicParams(mv_conc=75.0, temp_c=30.0)
+        params = ThermodynamicParams(mv_conc=75.0, dv_conc=4.0, dntp_conc=0.5,
+                                     dna_conc=50.0, temp_c=30.0)
         params_dict = params.to_primer3_dict()
 
         self.assertIsInstance(params_dict, dict)
@@ -60,7 +61,8 @@ class TestPrimer3Adapter(unittest.TestCase):
 
     def test_initialization_with_params(self):
         """Test adapter initialization with custom parameters."""
-        params = ThermodynamicParams(mv_conc=100.0)
+        params = ThermodynamicParams(mv_conc=100.0, dv_conc=2.0, dntp_conc=0.3,
+                                     dna_conc=75.0, temp_c=25.0)
         adapter = Primer3Adapter(params=params)
         self.assertIsNotNone(adapter)
 
@@ -137,12 +139,14 @@ class TestPrimer3Adapter(unittest.TestCase):
         sequence = "ATGCATGC"
 
         # Low salt
-        params_low_salt = ThermodynamicParams(mv_conc=10.0)
+        params_low_salt = ThermodynamicParams(mv_conc=10.0, dv_conc=4.0, dntp_conc=0.5,
+                                              dna_conc=50.0, temp_c=37.0)
         adapter_low = Primer3Adapter(params=params_low_salt)
         tm_low = adapter_low.calculate_tm(sequence)
 
         # High salt
-        params_high_salt = ThermodynamicParams(mv_conc=200.0)
+        params_high_salt = ThermodynamicParams(mv_conc=200.0, dv_conc=4.0, dntp_conc=0.5,
+                                               dna_conc=50.0, temp_c=37.0)
         adapter_high = Primer3Adapter(params=params_high_salt)
         tm_high = adapter_high.calculate_tm(sequence)
 

@@ -49,12 +49,13 @@ class TestDNACommons(unittest.TestCase):
 
     def test_thermodynamic_params(self):
         """Test ThermodynamicParams functionality."""
-        params = ThermodynamicParams()
+        params = ThermodynamicParams.load_default()
         self.assertEqual(params.mv_conc, 50.0)
         self.assertEqual(params.dv_conc, 4.0)
 
         # Test custom parameters
-        custom_params = ThermodynamicParams(mv_conc=100.0, temp_c=25.0)
+        custom_params = ThermodynamicParams(mv_conc=100.0, dv_conc=4.0, dntp_conc=0.5,
+                                           dna_conc=50.0, temp_c=25.0)
         self.assertEqual(custom_params.mv_conc, 100.0)
         self.assertEqual(custom_params.temp_c, 25.0)
 
@@ -144,7 +145,8 @@ class TestDNACommons(unittest.TestCase):
     def test_integration(self):
         """Test integration between components."""
         # Create components with custom parameters
-        params = ThermodynamicParams(mv_conc=75.0)
+        params = ThermodynamicParams(mv_conc=75.0, dv_conc=4.0, dntp_conc=0.5,
+                                     dna_conc=50.0, temp_c=37.0)
         rules = ValidationRules(min_gc=0.4, max_gc=0.6)
 
         adapter = Primer3Adapter(params=params)
